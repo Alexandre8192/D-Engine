@@ -3,10 +3,14 @@
 ## Goals
 
 - Provide a modular, backend-agnostic rendering contract.
+- Build a modern, controllable, measurable rendering path, starting minimal.
+- Make shader/pipeline preparation explicit before gameplay, not hidden in a
+  late frame hitch.
+- Provide frame instrumentation that makes CPU/GPU cost visible.
 - Allow projects to choose which rendering module(s) to enable:
   - Basic forward renderer.
-  - Experimental GPU-driven / virtualized geometry renderer.
   - Null renderer for headless / tests.
+  - Future R&D renderers when justified by measured needs.
 - Keep the Core/Contracts layer free of API-specific concepts (no Vulkan/D3D names).
 
 ## Contract Philosophy
@@ -24,6 +28,8 @@
   - Simple descriptors (BufferDesc, TextureDesc).
   - A small RendererAPI v-table (Init, Shutdown, BeginFrame, EndFrame, Create/Destroy resources, Submit draws).
 - No hidden allocations, no exceptions, no RTTI in the contract itself.
+- No blocking resource loads or late shader/pipeline creation in gameplay hot
+  paths.
 
 ## Modularity
 
@@ -34,13 +40,20 @@
 - Modules/Renderer/Rendering/*:
   - `NullRenderer`: does nothing, for tests/headless.
   - `BasicForwardRenderer`: classic mesh+material drawing.
-  - Future: `VirtualGeometryRenderer` (Nanite-like), `RTRenderer`, etc.
+  - Future R&D: GPU-driven, virtual geometry, advanced GI, complex material
+    systems, etc.
 
 All rendering modules must implement RendererAPI and can be swapped at compile-time or runtime.
 
 ## Long-term Rendering Strategy (beyond basic forward)
 
-D-Engine does not aim to clone Unreal Engine 5's Nanite or Lumen. Instead, the long-term goal is to combine several well-understood building blocks to reach "modern" performance and scalability without a hard dependency on a single technique:
+D-Engine does not aim to clone Unreal Engine 5's Nanite, Lumen, or editor-driven
+material ecosystem. The near-term goal is a minimal rendering path that is
+measurable, predictable, and sufficient for performance-runtime proofs.
+
+Advanced rendering remains future R&D until the basic runtime can prove stable
+frame pacing, explicit memory behavior, and visible mass-action scenes.
+Candidate long-term building blocks include:
 
 - GPU-driven rendering (indirect draw calls, data-driven draw lists).
 - Meshlet or cluster-based geometry layouts when needed.
@@ -58,6 +71,6 @@ The renderer contract in `Core/Contracts/Renderer.hpp` is designed to support th
   - meshlet/cluster hierarchies,
   - or virtualized geometry representations.
 
-Capabilities are exposed via `RendererCaps` (mesh shading, ray tracing, virtual geometry, visibility buffer, GPU-driven culling, software occlusion, etc.). A basic forward renderer can start with all advanced flags set to `false`, while more advanced modules (e.g., "VirtualGeometryRenderer") can opt-in to additional features as they are implemented.
+Capabilities are exposed via `RendererCaps` (mesh shading, ray tracing, virtual geometry, visibility buffer, GPU-driven culling, software occlusion, etc.). A basic forward renderer can start with all advanced flags set to `false`, while future R&D modules can opt-in to additional features as they are implemented.
 
 This keeps the contract stable and "API-agnostic" while allowing the rendering stack to evolve from a simple CPU-driven forward path to a modern hybrid (GPU-driven, meshlet-based, virtual geometry) pipeline over time.

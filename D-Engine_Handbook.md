@@ -6,7 +6,7 @@
 > Other documents that used to define policies/roadmaps now act as thin
 > pointers to sections of this handbook to avoid contradictions.
 
-Last updated: 2026-04-30
+Last updated: 2026-07-04
 
 -------------------------------------------------------------------------------
 
@@ -20,7 +20,7 @@ and to keep D-Engine coherent as it grows.
 1) **Product charter + reality checks** (Sections 0-2)
    - What D-Engine is trying to be.
    - What it explicitly does NOT promise.
-   - The chosen commercial wedge (Deterministic Core first, crowd proof second)
+   - The chosen product wedge (performance runtime first, mass-action proof next)
      and why it is realistic.
 
 2) **Principles + architecture** (Sections 3-6)
@@ -46,7 +46,7 @@ and to keep D-Engine coherent as it grows.
 - **Implementing a subsystem or backend (30-60 min):**
   Read 4-6, then the relevant policies (8-16), then 19 (Review checklist).
 
-- **Interested in determinism / replay / rollback:**
+- **Interested in determinism / replay / profiling:**
   Read 10-12 carefully, plus the enforcement notes in 16.
 
 - **Interested in plugins or Rust interop:**
@@ -66,12 +66,18 @@ and to keep D-Engine coherent as it grows.
 - **System**: the orchestrator that owns lifecycle and ties contracts together safely.
 - **Replay mode**: a configuration where simulation is structured to be reproducible.
 - **Wedge**: a narrow, demonstrable use case used to prove value.
-- **Deterministic Core**: the first product-shaped nucleus of D-Engine:
-  fixed-step simulation, input logs, snapshots, replay, state hashes, and
-  deterministic tests.
+- **Performance Runtime Proof**: the V0 product proof for D-Engine: stable
+  runtime loop, frame-time measurement, minimal rendering, explicit frame memory
+  budget, a prototype target of hundreds of simple visible/simulated entities,
+  no hidden hot-path allocations, no blocking gameplay loads, no late
+  shader/pipeline creation, and the first
+  simulation/presentation boundary.
+- **Determinism foundation**: internal technical discipline used for fixed ticks,
+  replay/debug, reproducible profiling, state hashing, regression tests,
+  headless validation, and simulation/presentation separation.
 - **Commercial path**: the route by which D-Engine can plausibly make money:
-  prove a specialized core, package it as an SDK, then monetize tooling,
-  integrations, licenses, and support.
+  prove a specialized runtime and vertical slice, package useful tooling and
+  integration pieces, then monetize licenses, support, or advanced tools.
 - **AI-readable architecture**: project structure, docs, contracts, naming,
   tests, and metadata designed so human developers and AI assistants can reason
   about the engine with low ambiguity.
@@ -82,7 +88,7 @@ and to keep D-Engine coherent as it grows.
 ## Table of contents
 
 0. [Why D-Engine exists (product charter)](#0-why-d-engine-exists-product-charter)
-1. [The product wedge: Deterministic Core first, crowd as proof](#1-the-product-wedge-deterministic-core-first-crowd-as-proof)
+1. [The product wedge: Performance Runtime first, mass-action proof next](#1-the-product-wedge-performance-runtime-first-mass-action-proof-next)
 2. [What D-Engine does NOT promise (explicit non-goals)](#2-what-d-engine-does-not-promise-explicit-non-goals)
 3. [Guiding principles (the "dream engine" rules)](#3-guiding-principles-the-dream-engine-rules)
 4. [Architecture model](#4-architecture-model)
@@ -98,7 +104,7 @@ and to keep D-Engine coherent as it grows.
 14. [ABI and interop policy (stable C ABI for modules)](#14-abi-and-interop-policy-stable-c-abi-for-modules)
 15. [ABI review checklist](#15-abi-review-checklist)
 16. [Benchmark protocol](#16-benchmark-protocol)
-17. [Roadmap (commercial core + crowd slice)](#17-roadmap-commercial-core--crowd-slice)
+17. [Roadmap (Performance Runtime Proof + Mass Action Vertical Slice)](#17-roadmap-performance-runtime-proof--mass-action-vertical-slice)
 18. [Implementation snapshot (code-backed reality)](#18-implementation-snapshot-code-backed-reality)
 19. [Contribution workflow and review checklist](#19-contribution-workflow-and-review-checklist)
 20. [Appendix: historical snapshots and where to look next](#20-appendix-historical-snapshots-and-where-to-look-next)
@@ -125,28 +131,33 @@ The commercial strategy is:
 
 1) Build a narrow technical core that is genuinely differentiated.
 2) Prove it with reproducible demos and benchmarks.
-3) Package the useful part as a product-shaped SDK.
+3) Package the useful runtime/tooling pieces without forcing a heavy ecosystem.
 4) Add integrations and tooling that save developers time or reduce risk.
 5) Monetize licenses, advanced tooling, support, consulting, or hosted services.
 
-D-Engine is a programmer-first C++ engine and simulation SDK built around these
-promises:
+D-Engine is a lightweight performance-first game engine for mass-action solo
+games, with explicit costs, stable frame pacing, C++-first architecture, and
+AI-friendly tooling. It is built around these promises:
 
 1) **Contracts-first modularity**: every subsystem starts as a backend-agnostic
    contract with explicit ownership, error behavior, determinism notes, and a
    visible cost model.
-2) **Determinism and auditability**: simulation should be reproducible in Replay
-   mode, inspectable through stable ordering, and debuggable with state hashes
-   and input logs.
-3) **AI-readable architecture**: the engine should be structured so humans and
+2) **Stable runtime behavior**: the engine should avoid engine-caused
+   structural stutter through explicit budgets, preload discipline, no hidden
+   allocations, no blocking loads in gameplay, and controlled GPU
+   pipeline/shader preparation.
+3) **Determinism and auditability as foundations**: simulation should support
+   fixed ticks, replay/debug, reproducible profiling, state hashing, regression
+   tests, headless validation, and simulation/presentation separation.
+4) **AI-readable architecture**: the engine should be structured so humans and
    AI assistants can understand, modify, and extend it without guessing hidden
    rules.
-4) **Header-first clarity**: the public surface is readable and self-contained.
+5) **Header-first clarity**: the public surface is readable and self-contained.
    "What does this do and what does it cost?" should be answerable by reading a
    header.
-5) **Performance by design, not by luck**: no hidden allocations on hot paths,
+6) **Performance by design, not by luck**: no hidden allocations on hot paths,
    explicit data layouts, and benchmarks treated as first-class tests.
-6) **Freedom without magic**: D-Engine should give programmers control instead of
+7) **Freedom without magic**: D-Engine should give programmers control instead of
    forcing them through opaque editor-driven systems or implicit engine behavior.
 
 Platform scope (current): **Windows-only**.
@@ -183,96 +194,135 @@ general-purpose game engine. That is one of the hardest possible routes.
 
 The more realistic path is to create a specialized product from D-Engine:
 
-- a deterministic simulation SDK,
-- a rollback/replay/debug SDK,
-- a headless gameplay runtime,
-- a crowd simulation benchmark framework,
-- a plugin/integration for existing engines,
-- or a vertical game framework for a narrow genre.
+- a lightweight performance runtime for action games,
+- a mass-action solo vertical slice,
+- a headless gameplay/runtime validation harness,
+- replay/debug/profiling tools built on deterministic foundations,
+- a benchmark framework for crowd and frame-pacing scenarios,
+- or optional integrations for existing engines.
 
-The engine can still grow into a broader engine later. But the first sellable
-artifact should be specialized, demonstrable, and useful even before D-Engine has
-a full editor.
+The engine can still grow into a broader engine later. But the first credible
+artifact should be specialized, visual, measurable, and useful before D-Engine
+has a full editor or asset pipeline.
 
 -------------------------------------------------------------------------------
 
-## 1. The product wedge: Deterministic Core first, crowd as proof
+## 1. The product wedge: Performance Runtime first, mass-action proof next
 
 D-Engine does not need to "beat Unreal/Unity at everything" to be valuable.
-The strategy is to win on a narrow axis where general-purpose engines are often
-heavy, hard to audit, or not designed for strict reproducibility.
+The strategy is to win on a narrow axis: a lightweight, programmer-first runtime
+for solo mass-action games where cost, frame pacing, and code readability are
+explicit instead of hidden behind a large ecosystem.
 
-### 1.1 Primary wedge: Deterministic Core
+### 1.1 Primary wedge: Performance Runtime Proof
 
-The first product-shaped nucleus is the **D-Engine Deterministic Core**.
+The first product-shaped proof is the **D-Engine Performance Runtime Proof**.
+It is not a full game engine yet. It is the smallest visual/runtime proof that
+D-Engine can run a stable loop, render something useful, simulate many simple
+entities, and expose costs clearly.
 
-Minimum scope:
+Minimum V0 proof:
 
-- fixed-step SimulationClock,
-- deterministic CommandBuffer per tick,
-- explicit RNG,
-- state snapshots,
-- state restore,
-- stable state hashing,
-- input logs,
-- replay verification,
-- clear memory and allocation behavior,
-- deterministic job mode or single-thread Replay mode.
+- stable runtime loop,
+- frame-time measurement,
+- minimal rendering path,
+- explicit frame memory budget,
+- prototype target: hundreds of simple visible/simulated entities,
+- no hidden allocations in hot paths,
+- no blocking load during gameplay,
+- no late shader/pipeline creation during gameplay,
+- first simulation/presentation boundary.
 
-This is not a full game engine yet. It is the foundation that can later power:
+V0 must not introduce:
 
+- full ECS,
+- full editor,
+- full asset pipeline,
+- advanced animation system,
+- advanced physics,
+- networking,
 - rollback,
-- lockstep,
-- desync inspection,
-- headless server simulation,
-- authoritative gameplay simulation,
-- deterministic AI experiments,
-- crowd simulation,
-- and integrations with existing engines.
+- destruction,
+- advanced render graph,
+- GPU-driven renderer as a requirement.
 
-### 1.2 Secondary proof: Crowd-first action
+### 1.2 Target genre: mass-action solo games
 
-The crowd-first Musou / Dynasty Warriors-like benchmark remains a strong proof,
-but it should be treated as the first major vertical slice, not as the only
-identity of the engine.
+D-Engine is aimed first at solo action games with many simple visible and
+simulated units, such as Dynasty Warriors / Hyrule Warriors style scenes.
 
-The crowd proof should demonstrate:
+Entity-count goals are planning targets, not achieved guarantees:
 
-- hundreds to thousands of agents,
-- stable fixed-step simulation,
-- deterministic state hashes,
-- explicit memory behavior,
-- job partitioning with deterministic merge,
-- stable frame-time measurements,
-- and a clear cost model.
+- Prototype target: hundreds of simple visible/simulated entities.
+- V1 target: 1k-2k simple visible/simulated entities, subject to a documented
+  benchmark definition.
+- Future R&D: 5k+ entities and more advanced animation/rendering paths.
 
-The reason this proof matters commercially:
+These targets are useful only when tied to a benchmark definition: hardware,
+scene rules, update cost per entity, visibility rules, animation/rendering path,
+frame-time budget, memory budget, and instrumentation method.
 
-- it is visual and easy to understand,
-- it is benchmarkable,
-- it stresses scheduling, memory, simulation, animation, and rendering,
-- it shows why D-Engine exists better than a static architecture document.
+### 1.3 Determinism as a foundation, not the product pitch
 
-### 1.3 What "winning" looks like
+Determinism remains important, but it is not the main identity of D-Engine.
+It is an internal technical foundation for:
 
-The first believable win is NOT "a full engine". It is a reproducible proof:
+- fixed tick simulation,
+- replay/debug,
+- reproducible profiling,
+- state hashing,
+- regression tests,
+- headless validation,
+- simulation/presentation separation.
 
-- a deterministic headless simulation benchmark,
-- a replay that produces the same hashes,
-- a documented state snapshot format,
-- a small demo that can be inspected and replayed,
-- a report with tick time, memory, allocations, and scaling data.
+The determinism policies in Sections 10-12 still matter. They protect the
+runtime from hard-to-reproduce bugs and make performance work more trustworthy.
+They should not drive V0/V1 toward rollback replication, true multiplayer, or a
+network-first architecture.
 
-A later visual win adds:
+### 1.4 Structural stutter policy
 
-- a window,
-- input,
-- renderer path,
-- visible crowd,
-- frame-time graph,
-- and stress cases.
+D-Engine should avoid engine-caused structural stutter through explicit budgets,
+preload discipline, no hidden allocations, no blocking loads in gameplay, and
+controlled GPU pipeline/shader preparation.
 
-### 1.4 Why this wedge can plausibly differentiate
+This is not an absolute "zero stutter" promise. Operating systems, drivers,
+hardware, content choices, and project code can still cause spikes. The engine's
+job is to make its own costs visible and controllable.
+
+### 1.5 Rendering direction
+
+The rendering path should be modern, controllable, and measurable, starting
+minimal, with explicit shader/pipeline preparation and frame instrumentation.
+
+Near-term rendering is not a promise of an AAA renderer. GPU-driven rendering,
+virtual geometry, advanced GI, complex material systems, and large render graphs
+belong in future R&D until the basic runtime proof is stable.
+
+### 1.6 Workbench, not full Unreal-like editor
+
+The initial tool should be a **D-Engine Workbench**, not a full editor.
+
+Initial Workbench goals:
+
+- viewport,
+- play/pause/step,
+- frame profiler,
+- debug overlays,
+- entity/system inspection,
+- simple presets,
+- AI-readable diagnostics.
+
+Initial Workbench non-goals:
+
+- universal undo/redo,
+- node material editor,
+- full animation editor,
+- marketplace,
+- visual scripting ecosystem,
+- Unreal-like editor scope.
+
+### 1.7 Why this wedge can plausibly differentiate
 
 General-purpose engines pay overhead for:
 
@@ -281,19 +331,20 @@ General-purpose engines pay overhead for:
 - dynamic reflection/serialization,
 - flexible but expensive entity models,
 - large runtime surfaces,
-- and multi-purpose job scheduling.
+- and multi-purpose scheduling and tooling.
 
 D-Engine can choose to be:
 
 - narrow in scope at first,
-- explicit about data and ownership,
-- strict about determinism and stable ordering,
-- designed for replay/debug from day one,
-- and optimized for specific scenarios before generality.
+- explicit about data, ownership, and cost,
+- strict about hot-path allocation behavior,
+- designed for replay/debug/profiling from day one,
+- C++-first and friendly to real programming languages,
+- readable by humans and AI assistants,
+- optimized for mass-action solo scenarios before generality.
 
 This does not guarantee commercial success. It makes a measurable, explainable,
 and marketable win plausible.
-
 -------------------------------------------------------------------------------
 
 ## 2. What D-Engine does NOT promise (explicit non-goals)
@@ -325,7 +376,7 @@ a design trap.
 The correct interpretation is:
 
 - D-Engine wants to fix some frustrations programmers have with large engines.
-- D-Engine wants to be more controllable, modular, deterministic, and readable.
+- D-Engine wants to be lighter, more controllable, more modular, more performance-explicit, and more readable.
 - D-Engine does not try to reproduce every Unreal feature.
 
 D-Engine should be a counter-position, not a clone.
@@ -380,7 +431,7 @@ Designer friendliness can be added later through:
 - visual inspection tools,
 - and templates.
 
-It is not a v0.x requirement.
+It is not a V0/V1 requirement.
 
 ### 2.6 Not bitwise identical simulation across all machines by default
 
@@ -389,6 +440,17 @@ different hardware, OS versions, and compilers" is out of scope by default.
 
 Stronger determinism can become an experimental mode later.
 
+### 2.7 Not network-first, destruction-first, or physics-first
+
+The main roadmap does not start with:
+
+- true multiplayer,
+- rollback replication,
+- real-time destruction,
+- general advanced physics.
+
+These topics may remain future R&D, but they must not drive V0 or V1 before the
+runtime and mass-action simulation foundation is proven.
 -------------------------------------------------------------------------------
 
 ## 3. Guiding principles (the "dream engine" rules)
@@ -424,9 +486,9 @@ Examples:
 
 - Renderer can be Null, DX12, Vulkan, or external.
 - Audio can be Null or real backend.
-- Physics can be simple, custom, or third-party.
+- Physics can be simple, custom, or third-party when the roadmap justifies it.
 - AI can be local, scripted, or external service-backed.
-- Netcode can be disabled, authoritative, rollback, or lockstep.
+- Netcode can stay absent for a long time; multiplayer is future R&D, not a V0/V1 driver.
 
 But replacement is only valid when the contract defines enough behavior to make
 the swap safe.
@@ -438,9 +500,12 @@ the swap safe.
 - Prefer caller-provided buffers or explicit arenas.
 - If an option costs CPU, memory, bandwidth, or determinism, document it.
 
-### 3.4 Determinism as a first-class mode
+### 3.4 Determinism as an internal foundation
 
 - Replay mode exists to make bugs reproducible.
+- Deterministic structure supports replay/debug, reproducible profiling, state
+  hashing, regression tests, headless validation, and simulation/presentation
+  separation.
 - Stable ordering rules are mandatory when results depend on order.
 - Multithreading is allowed only with deterministic merge rules.
 - Simulation must not depend on renderer, audio, OS timing, or pointer addresses.
@@ -484,7 +549,7 @@ A feature is more valuable if it can eventually support at least one of these:
 - saves development time,
 - reduces production risk,
 - improves debugging,
-- improves determinism/replay,
+- improves replay/debug/profiling reliability,
 - improves performance predictability,
 - makes integration easier,
 - or helps a team ship.
@@ -602,7 +667,7 @@ The Core must stay usable without:
 - third-party services,
 - or AI tools.
 
-This keeps the Deterministic Core embeddable and testable.
+This keeps the Core embeddable and testable.
 
 ### 5.2 Product docs vs historical docs
 
@@ -1441,16 +1506,20 @@ Notes:
 
 -------------------------------------------------------------------------------
 
-## 17. Roadmap (commercial core + crowd slice)
+## 17. Roadmap (Performance Runtime Proof + Mass Action Vertical Slice)
 
-The roadmap is split into three tracks:
+The roadmap is split into four tracks:
 
-- Track A: engine foundation (contracts, ABI, determinism, memory, runtime)
-- Track B: product-shaped Deterministic Core SDK
-- Track C: crowd-first vertical slice (the public proof)
+- Track A: engine foundation (contracts, ABI, memory, runtime, determinism policies)
+- Track B: V0 Performance Runtime Proof
+- Track C: V1 Mass Action Vertical Slice
+- Track D: D-Engine Workbench and AI-readable tooling
 
-Track B is the commercial bridge. It prevents the project from becoming only a
-large engine dream with no sellable intermediate product.
+The roadmap must keep scope tight. V0 proves runtime behavior. V1 proves a
+small mass-action slice. Networking, rollback replication, real-time destruction,
+advanced physics, GPU-driven rendering, virtual geometry, advanced GI, complex
+material systems, and Unreal-like editor scope stay in future R&D until the
+runtime foundation justifies them.
 
 ### 17.1 Track A - Foundation
 
@@ -1461,130 +1530,159 @@ Phase A0 (done or mostly done): Contract SDK stabilization
 - policy lint + header self-containment gates
 - bench runner + baselines
 
-Phase A1 (next): Core runtime solidity
+Phase A1 (next): Runtime solidity
 
-- runtime orchestration (init/shutdown) remains clean and rollback-safe
+- runtime orchestration (init/shutdown) remains clean and failure-safe
 - memory system continues to harden (tracking, OOM policy, reporting)
-- deterministic job mode with instrumentation
-- ABI loader hardening and packaging of SDK
-- repository entry points updated to reflect the commercial direction
+- frame memory budget model becomes explicit
+- deterministic job mode remains available for replay/debug/profiling reliability
+- ABI loader hardening and optional module packaging continue where useful
+- repository entry points updated to reflect the performance-first direction
 
-Phase A2: Platform-ready renderer and windowing (Windows)
+Phase A2: Platform-ready windowing and minimal renderer (Windows)
 
-- choose renderer strategy (DX12 recommended but not mandatory)
 - Win32 windowing + swapchain + input path
+- minimal rendering path sufficient for V0 visual proof
 - GPU resource lifetime rules and frame submission contract
+- explicit shader/pipeline preparation before gameplay
 - renderer must not feed nondeterminism back into simulation
 
-### 17.2 Track B - Deterministic Core SDK
+### 17.2 Track B - V0 Performance Runtime Proof
 
-Milestone B0: Deterministic simulation harness
+V0 proves that D-Engine can run a small visual runtime without obvious
+engine-caused structural stutter.
 
-- fixed-step simulation loop
-- deterministic CommandBuffer per tick
-- explicit seeded RNG
-- stable entity IDs
-- stable update order
-- state hash baseline
+Required proof points:
 
-Milestone B1: Snapshot and restore
+- stable runtime loop
+- frame-time measurement
+- minimal rendering path
+- explicit frame memory budget
+- prototype target: hundreds of simple visible/simulated entities
+- no hidden allocations in hot paths
+- no blocking load during gameplay
+- no late shader/pipeline creation during gameplay
+- first simulation/presentation boundary
 
-- state snapshot API
-- restore API
-- snapshot size reporting
-- ownership and allocation model
-- smoke tests proving restore correctness
+Prototype entity-count target:
 
-Milestone B2: Replay and verification
+- hundreds of simple visible/simulated entities
 
-- input log recording
-- replay execution
-- per-tick or periodic state hash
-- mismatch report
-- minimal desync diagnostic output
+This is a planning target, not a guarantee already achieved. It must be tied to
+a benchmark definition before it becomes a release claim.
 
-Milestone B3: Product packaging
+V0 exclusions:
 
-- small public SDK sample
-- getting-started doc
-- CLI or test runner for replay verification
-- license/pricing notes remain separate from Core code
-- integration boundary documented
-
-Deliverable:
-
-- a headless deterministic SDK demo that can be run, replayed, and verified.
-
-Commercial value:
-
-- useful for rollback,
-- useful for server-authoritative gameplay simulation,
-- useful for deterministic tests,
-- useful for debugging complex gameplay,
-- useful as a future plugin inside another engine.
-
-### 17.3 Track C - Crowd-first vertical slice
-
-Milestone C0: Deterministic crowd simulation harness
-
-- headless simulation benchmark: update N agents per tick
-- stable ordering, explicit RNG, fixed-step
-- state hash baseline (Replay test)
-
-Milestone C1: Animation sampling and submission
-
-- skeletal pose sampling for N agents
-- memory and job partitioning rules
-- stable merge and determinism notes
-
-Milestone C2: Minimal renderer path
-
-- enough rendering to visualize the crowd
-- stable frame pacing and frame-time measurement
-
-Milestone C3: VFX and interaction stress
-
-- bursts, impacts, simple collisions, VFX submissions
-- demonstrate frame-time stability under stress
+- full ECS
+- full editor
+- full asset pipeline
+- advanced animation system
+- advanced physics
+- networking
+- rollback
+- destruction
+- advanced render graph
+- GPU-driven renderer as a requirement
 
 Deliverable:
 
-- a documented, reproducible benchmark scene and a report.
+- a documented runtime proof that opens a window, runs a stable loop, renders a
+  minimal scene, updates hundreds-target simple entities, reports frame time and
+  frame memory behavior, and documents preload/pipeline preparation assumptions.
 
-### 17.4 Track D - AI-readable tooling
+### 17.3 Track C - V1 Mass Action Vertical Slice
 
-This track supports every other track. It is not about adding a generic chatbot.
-It is about making the engine safe to modify with AI assistance.
+V1 proves the product direction with a small solo mass-action scene.
 
-Milestone D0: AI-readable repo rules
+V1 target:
+
+- 1k-2k simple visible/simulated entities, subject to a documented benchmark
+  definition.
+
+Required slice elements:
+
+- solo scene with 1k-2k target simple units, subject to benchmark definition
+- data-oriented update
+- simple spatial partitioning
+- simple behavior LOD
+- simple animation or pose/visual LOD
+- RenderFrame boundary between simulation output and presentation
+- readable profiling output
+- documented architecture and AI-friendly diagnostics
+
+The benchmark definition must specify hardware assumptions, entity behavior,
+visibility rules, animation/rendering path, frame-time budget, memory budget,
+and instrumentation method.
+
+Deliverable:
+
+- a documented, reproducible mass-action benchmark scene and report.
+
+### 17.4 Track D - D-Engine Workbench and AI-readable tooling
+
+This track supports every other track. It is not about building a full editor or
+adding a generic chatbot. It is about making the engine inspectable, debuggable,
+and safe to modify with AI assistance.
+
+Initial Workbench goals:
+
+- viewport
+- play/pause/step
+- frame profiler
+- debug overlays
+- entity/system inspection
+- simple presets
+- AI-readable diagnostics
+
+Initial Workbench non-goals:
+
+- universal undo/redo
+- node material editor
+- full animation editor
+- marketplace
+- visual scripting ecosystem
+- Unreal-like editor scope
+
+AI-readable tooling milestones:
 
 - architecture rules documented in this handbook
 - prompts for common contribution tasks
 - examples of correct contract/backend/system pattern
-- "do not do this" anti-pattern list
-
-Milestone D1: Modification checklists
-
 - per-subsystem review checklist
 - tests that must be run after common changes
 - stable naming conventions
 - documentation update checklist
 
-Milestone D2: Optional assistant layer
+### 17.5 Future R&D
 
-- only after the Core is stable enough
-- may help generate backends, tests, docs, or migration reports
-- must never replace deterministic tests or code review
+Future R&D may include:
 
-### 17.5 Commercial path
+- 5k+ entity targets and more advanced animation/rendering paths
+- GPU-driven rendering
+- virtual geometry
+- advanced GI
+- complex material systems
+- advanced render graph
+- real-time destruction
+- general advanced physics
+- true multiplayer
+- rollback replication
+- broader editor features
+
+These topics must not become implicit V0/V1 requirements.
+
+### 17.6 Commercial path
 
 The commercial path should evolve in this order:
 
-1) **Proof**: deterministic replay works and is documented.
-2) **Demo**: a small vertical slice proves why the Core matters.
-3) **SDK**: the useful Core is packageable outside the full engine.
-4) **Integration**: wrappers or plugins make adoption easier.
-5) **Tooling**: replay/desync/perf tools become a paid or premium layer.
+1) **Runtime proof**: stable loop, measured frame time, explicit frame memory,
+   minimal rendering, and visible simple entities.
+2) **Mass-action demo**: a small solo vertical slice proves why the runtime
+   direction matters.
+3) **Workbench**: debugging/profiling/inspection tools reduce iteration cost.
+4) **Packaging**: useful runtime and tooling pieces become adoptable without a
+   heavy ecosystem.
+5) **Integration**: wrappers or plugins make adoption easier where useful.
 6) **Licensing/support**: commercial users can pay for support, features, or
    licensing once the product saves them time or reduces risk.
 
@@ -1617,9 +1715,12 @@ Test/target reality:
 Strategic reality as of this handbook update:
 
 - D-Engine is not yet a complete commercial engine.
-- The most realistic first commercial artifact is the Deterministic Core SDK.
-- The crowd-first demo remains a strong proof, but it depends on the Core being
-  stable first.
+- The most realistic first product proof is the Performance Runtime Proof.
+- The mass-action solo vertical slice is the first major product proof after
+  the runtime foundation is stable.
+- Determinism remains a technical foundation for replay/debug, reproducible
+  profiling, state hashing, regression tests, headless validation, and
+  simulation/presentation separation.
 - AI should be treated as an architecture multiplier and tooling layer, not as a
   vague product promise.
 - The contract model remains the central design advantage.
@@ -1665,8 +1766,8 @@ Tooling coherence:
 
 Commercial coherence:
 
-- the change supports the Deterministic Core, the crowd proof, or a documented
-  future integration path
+- the change supports the Performance Runtime Proof, the mass-action solo slice,
+  the Workbench, or a documented future integration path
 - the change does not expand scope without a clear proof or product reason
 
 AI-readable coherence:
