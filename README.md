@@ -1,6 +1,10 @@
 # D-Engine
 
-Header-first C++ engine focused on contracts-first APIs and deterministic, auditable behavior.
+D-Engine is a lightweight performance-first game engine for mass-action solo games, with explicit costs, stable frame pacing, C++-first architecture, and AI-friendly tooling.
+
+Current status: D-Engine is still an early engine/runtime foundation, not a complete game engine or a proven mass-action production runtime yet.
+
+The project keeps determinism as an internal runtime/debug foundation: fixed-step simulation, replay/debug, state hashing, reproducible profiling, regression tests, headless validation, and a clean simulation/presentation boundary.
 
 ## Quickstart
 - Open D-Engine.sln in Visual Studio 2022 (or run `msbuild D-Engine.sln /p:Configuration=Debug /p:Platform=x64`).
@@ -9,6 +13,7 @@ Header-first C++ engine focused on contracts-first APIs and deterministic, audit
 
 ## Read next
 - Handbook (single source of truth): D-Engine_Handbook.md
+- Short positioning summary: Docs/Positioning.md
 - Docs index (historical + pointers): Docs/INDEX.md
 
 ## Historical milestone snapshots (can be stale)
